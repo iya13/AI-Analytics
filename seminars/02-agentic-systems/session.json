@@ -1,0 +1,101 @@
+[
+  {
+    "role": "user",
+    "content": "How many orders were cancelled in August?"
+  },
+  {
+    "role": "assistant",
+    "content": {
+      "plan": "Проверю схему, чтобы определить поля даты и статуса заказа.",
+      "text": "",
+      "calls": [
+        {
+          "name": "describe_tables",
+          "input_json": "{}"
+        }
+      ]
+    }
+  },
+  {
+    "role": "user",
+    "content": {
+      "tool_results": [
+        {
+          "name": "describe_tables",
+          "result": "daily_metrics (63 rows): date DATE, orders BIGINT, revenue_net DOUBLE, buyers BIGINT\nevents (61791 rows): event_id BIGINT, session_id BIGINT, user_id BIGINT, ts TIMESTAMP, event_type VARCHAR, product_id BIGINT, order_id BIGINT\nexperiment_assignments (1806 rows): user_id BIGINT, experiment_id VARCHAR, variant VARCHAR, assigned_at TIMESTAMP\norder_items (1581 rows): order_id BIGINT, product_id BIGINT, qty BIGINT, item_price DOUBLE\norders (1581 rows): order_id BIGINT, user_id BIGINT, created_at TIMESTAMP, paid_at TIMESTAMP, status VARCHAR, gross_amount DOUBLE, discount_amount DOUBLE, net_amount DOUBLE\nproducts (400 rows): product_id BIGINT, title VARCHAR, category VARCHAR, price DOUBLE, is_marketplace BOOLEAN\nrefunds (80 rows): refund_id BIGINT, order_id BIGINT, refunded_at TIMESTAMP, amount DOUBLE\nsessions (17049 rows): session_id BIGINT, user_id BIGINT, started_at TIMESTAMP, utm_source VARCHAR, device VARCHAR\nusers (3000 rows): user_id BIGINT, registered_at TIMESTAMP, channel VARCHAR, country VARCHAR, is_test BOOLEAN",
+          "is_error": false
+        }
+      ]
+    }
+  },
+  {
+    "role": "assistant",
+    "content": {
+      "plan": "Посчитаю отменённые заказы по году создания в августе.",
+      "text": "",
+      "calls": [
+        {
+          "name": "run_sql",
+          "input_json": "{\"sql\":\"SELECT EXTRACT(YEAR FROM created_at)::INTEGER AS year, COUNT(*) FILTER (WHERE LOWER(TRIM(status)) IN ('cancelled', 'canceled')) AS cancelled_orders FROM orders WHERE EXTRACT(MONTH FROM created_at) = 8 GROUP BY 1 ORDER BY 1\"}"
+        }
+      ]
+    }
+  },
+  {
+    "role": "user",
+    "content": {
+      "tool_results": [
+        {
+          "name": "run_sql",
+          "result": "1 rows\n year  cancelled_orders\n 2026                63",
+          "is_error": false
+        }
+      ]
+    }
+  },
+  {
+    "role": "assistant",
+    "content": {
+      "plan": "",
+      "text": "63 orders placed in August 2026 were marked as cancelled.\nANSWER: 63",
+      "calls": []
+    }
+  },
+  {
+    "role": "user",
+    "content": "And in July?"
+  },
+  {
+    "role": "assistant",
+    "content": {
+      "plan": "Посчитаю отменённые заказы, созданные в июле 2026 года, по тому же критерию.",
+      "text": "",
+      "calls": [
+        {
+          "name": "run_sql",
+          "input_json": "{\"sql\":\"SELECT COUNT(*) AS cancelled_orders FROM orders WHERE created_at >= DATE '2026-07-01' AND created_at < DATE '2026-08-01' AND LOWER(TRIM(status)) IN ('cancelled', 'canceled')\"}"
+        }
+      ]
+    }
+  },
+  {
+    "role": "user",
+    "content": {
+      "tool_results": [
+        {
+          "name": "run_sql",
+          "result": "1 rows\n cancelled_orders\n               62",
+          "is_error": false
+        }
+      ]
+    }
+  },
+  {
+    "role": "assistant",
+    "content": {
+      "plan": "",
+      "text": "62 orders placed in July 2026 were marked as cancelled.\nANSWER: 62",
+      "calls": []
+    }
+  }
+]

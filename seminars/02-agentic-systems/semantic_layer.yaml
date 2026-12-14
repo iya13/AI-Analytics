@@ -1,0 +1,30 @@
+# Semantic layer: the single source of truth for metrics.
+# The agent must check it before writing any SQL.
+
+standard_filters:
+  hygiene: "JOIN users u USING(user_id) WHERE NOT u.is_test"
+  valid_orders: "o.status IN ('paid','refunded')   # created and cancelled are not sales"
+  date_field: "o.created_at   # UTC. Do NOT use paid_at: it is stored in local time (+3 hours)"
+
+metrics:
+  orders:
+    description: Number of orders
+    sql: "SELECT count(*) FROM orders o JOIN users u USING(user_id) WHERE NOT u.is_test AND o.status IN ('paid','refunded') AND o.created_at >= :from AND o.created_at < :to"
+  revenue_net:
+    description: Net revenue, i.e. gross minus discount
+    sql: "SELECT sum(o.net_amount) FROM orders o JOIN users u USING(user_id) WHERE NOT u.is_test AND o.status IN ('paid','refunded') AND o.created_at >= :from AND o.created_at < :to"
+    note: "gross_amount is the amount before discount. Revenue is always net_amount."
+  active_users:
+    description: Active users. In this company, active means made a purchase during the period.
+    sql: "SELECT count(DISTINCT o.user_id) FROM orders o JOIN users u USING(user_id) WHERE NOT u.is_test AND o.status IN ('paid','refunded') AND o.created_at >= :from AND o.created_at < :to"
+    note: "Do not count from events: the purchase event stays even if the order was cancelled later."
+  aov:
+    description: Average order value
+    sql: "SELECT avg(o.net_amount) FROM orders o JOIN users u USING(user_id) WHERE NOT u.is_test AND o.status IN ('paid','refunded') AND o.created_at >= :from AND o.created_at < :to"
+  conversion_session_to_purchase:
+    description: Session-to-purchase conversion, in percent
+    sql: "SELECT 100.0*count(DISTINCT CASE WHEN e.event_type='purchase' THEN e.session_id END)/count(DISTINCT s.session_id) FROM sessions s JOIN users u USING(user_id) LEFT JOIN events e USING(session_id) WHERE NOT u.is_test AND s.started_at >= :from AND s.started_at < :to"
+    note: "Count DISTINCT session_id: events contains duplicates from tracker retries."
+  cancelled_orders:
+    description: Cancelled orders
+    sql: "SELECT count(*) FROM orders o JOIN users u USING(user_id) WHERE NOT u.is_test AND o.status='cancelled' AND o.created_at >= :from AND o.created_at < :to"
